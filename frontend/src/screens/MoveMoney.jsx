@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useStore, db, formatCurrency, currentMonth, balancesByMethod, PAYMENT_METHODS } from '../lib/store.js'
+import { useStore, db, formatCurrency, currentMonth, balancesByMethod, PAYMENT_METHODS, todayLocalISO } from '../lib/store.js'
 import Icon from '../components/Icon.jsx'
 import Card from '../components/Card.jsx'
 import Chip from '../components/Chip.jsx'
@@ -20,7 +20,7 @@ export default function MoveMoney() {
   })
   const [to, setTo] = useState(() => PAYMENT_METHODS.find((m) => m !== from) ?? 'Cash')
   const [amount, setAmount] = useState('')
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10))
+  const [date, setDate] = useState(todayLocalISO())
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
   const submitted = useRef(false)

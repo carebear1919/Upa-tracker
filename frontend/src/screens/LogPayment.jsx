@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { useStore, db, paymentStatus, formatCurrency, PAYMENT_METHODS } from '../lib/store.js'
+import { useStore, db, paymentStatus, formatCurrency, PAYMENT_METHODS, todayLocalISO } from '../lib/store.js'
 import Icon from '../components/Icon.jsx'
 import Card from '../components/Card.jsx'
 import Chip from '../components/Chip.jsx'
@@ -18,7 +18,7 @@ export default function LogPayment() {
 
   const [tenantId, setTenantId] = useState(preselect)
   const [amount, setAmount] = useState('')
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10))
+  const [date, setDate] = useState(todayLocalISO())
   const [method, setMethod] = useState('Cash')
   const [saving, setSaving] = useState(false)
   const submitted = useRef(false)

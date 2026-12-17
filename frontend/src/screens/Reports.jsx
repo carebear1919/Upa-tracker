@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useStore, formatCurrency, startingBalance, moneyByPlace, EXPENSE_CATEGORIES, paymentStatus } from '../lib/store.js'
+import { useStore, formatCurrency, startingBalance, moneyByPlace, EXPENSE_CATEGORIES, paymentStatus, currentMonth } from '../lib/store.js'
 import Icon from '../components/Icon.jsx'
 import Card from '../components/Card.jsx'
 import Chip from '../components/Chip.jsx'
@@ -37,7 +37,7 @@ function monthLabel(month) {
 
 export default function Reports() {
   const { tenants, payments, expenses, withdrawals, transfers, settings } = useStore()
-  const [month, setMonth] = useState(new Date().toISOString().slice(0, 7))
+  const [month, setMonth] = useState(currentMonth())
   const [choosingOrientation, setChoosingOrientation] = useState(false)
   // On a phone the charts and entry lists sit behind one button, so the report's numbers come first.
   const [showMore, setShowMore] = useState(false)

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useStore, db, currentMonth, paymentStatus, daysUntilDue, dueUrgency, lastReminder, formatCurrency } from '../lib/store.js'
+import { useStore, db, currentMonth, paymentStatus, daysUntilDue, dueUrgency, lastReminder, formatCurrency, todayLocalISO } from '../lib/store.js'
 import { fillReminderTemplate } from '../lib/messageLinks.js'
 import Icon from '../components/Icon.jsx'
 import Chip from '../components/Chip.jsx'
@@ -85,7 +85,7 @@ export default function Reminders() {
     db.addPayment({
       tenantId: tenant.id,
       amount: balance,
-      datePaid: today.toISOString().slice(0, 10),
+      datePaid: todayLocalISO(today),
       monthCovered: month,
     })
   }

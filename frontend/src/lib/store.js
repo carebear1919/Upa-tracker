@@ -571,11 +571,29 @@ if (isSupabaseConfigured) {
 }
 
 // ---------------------------------------------------------------------------
-// Pure helpers — identical regardless of which backend is active.
+// Pure helpers �?" identical regardless of which backend is active.
 // ---------------------------------------------------------------------------
 
+export function roundMoney(amount) {
+  const n = Number(amount)
+  if (!Number.isFinite(n)) return 0
+  return Math.round((n + Number.EPSILON) * 100) / 100
+}
+
+// Local calendar date (not UTC) �?" avoids PH UTC+8 midnight rolling to previous day/month.
+export function todayLocalISO(base = new Date()) {
+  const y = base.getFullYear()
+  const m = String(base.getMonth() + 1).padStart(2, '0')
+  const d = String(base.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+export function monthKeyLocal(base = new Date()) {
+  return todayLocalISO(base).slice(0, 7)
+}
+
 export function currentMonth() {
-  return new Date().toISOString().slice(0, 7)
+  return monthKeyLocal()
 }
 
 // Most recent confirmed reminder for a tenant this month, or null.
@@ -588,18 +606,20 @@ export function lastReminder(reminders, tenantId, month = currentMonth()) {
 // Sum of everything a tenant has paid toward a given month — payments don't
 // have to cover the full rent in one go, so this adds up partial payments too.
 export function paidAmountThisMonth(payments, tenantId, month = currentMonth()) {
-  return payments
-    .filter((p) => p.tenantId === tenantId && p.monthCovered === month)
-    .reduce((sum, p) => sum + Number(p.amount), 0)
+  return roundMoney(
+    payments
+      .filter((p) => p.tenantId === tenantId && p.monthCovered === month)
+      .reduce((sum, p) => sum + Number(p.amount), 0),
+  )
 }
 
 // 'unpaid' (nothing logged), 'partial' (something logged but short of full
 // rent), or 'paid' (covers full rent) — plus how much is still owed.
 export function paymentStatus(tenant, payments, month = currentMonth()) {
   const paid = paidAmountThisMonth(payments, tenant.id, month)
-  const rent = Number(tenant.monthlyRent)
-  const balance = Math.max(rent - paid, 0)
-  const status = paid <= 0 ? 'unpaid' : paid < rent ? 'partial' : 'paid'
+  const rent = roundMoney(tenant.monthlyRent)
+  const balance = Math.max(roundMoney(rent - paid), 0)
+  const status = paid <= 0 ? 'unpaid' : paid + 0.001 < rent ? 'partial' : 'paid'
   return { status, paid, balance }
 }
 
@@ -676,7 +696,7 @@ export function balanceThroughMonth(payments, expenses, throughMonth, openingBal
   const withdrawn = withdrawals
     .filter((w) => w.date.slice(0, 7) <= throughMonth)
     .reduce((sum, w) => sum + Number(w.amount), 0)
-  return Number(openingBalance) + collected - spent - withdrawn
+  return roundMoney(Number(openingBalance) + collected - spent - withdrawn)
 }
 
 // Where the collected money physically is, split by Cash / GCash / Check:
@@ -695,8 +715,9 @@ export function balancesByMethod(payments, withdrawals, transfers, throughMonth,
     pots[t.fromMethod] -= Number(t.amount)
     pots[t.toMethod] += Number(t.amount)
   }
+  for (const m of PAYMENT_METHODS) pots[m] = roundMoney(pots[m])
   const spent = expenses.filter((e) => upTo(e.date)).reduce((sum, e) => sum + Number(e.amount), 0)
-  return { pots, unassigned: Number(openingBalance) - spent }
+  return { pots, unassigned: roundMoney(Number(openingBalance) - spent) }
 }
 
 // One row per place the money sits (Cash, GCash, Check), plus the starting
@@ -708,14 +729,15 @@ export function moneyByPlace(payments, expenses, withdrawals, transfers, month, 
   const prevKey = `${mon === 1 ? year - 1 : year}-${String(mon === 1 ? 12 : mon - 1).padStart(2, '0')}`
   const start = balancesByMethod(payments, withdrawals, transfers, prevKey, expenses, openingBalance)
   const end = balancesByMethod(payments, withdrawals, transfers, month, expenses, openingBalance)
-  const sum = (list) => list.reduce((s, x) => s + Number(x.amount), 0)
+  const sum = (list) => roundMoney(list.reduce((s, x) => s + Number(x.amount), 0))
 
   const rows = PAYMENT_METHODS.map((m) => {
     const rentIn = sum(payments.filter((p) => p.monthCovered === month && (p.method ?? 'Cash') === m))
     const out = sum(withdrawals.filter((w) => w.date.startsWith(month) && (w.method ?? 'Cash') === m))
-    const moved =
+    const moved = roundMoney(
       sum(transfers.filter((t) => t.date.startsWith(month) && t.toMethod === m)) -
-      sum(transfers.filter((t) => t.date.startsWith(month) && t.fromMethod === m))
+        sum(transfers.filter((t) => t.date.startsWith(month) && t.fromMethod === m)),
+    )
     return { name: m, start: start.pots[m], rentIn, moved, out, end: end.pots[m] }
   })
   rows.push({
@@ -729,7 +751,13 @@ export function moneyByPlace(payments, expenses, withdrawals, transfers, month, 
   })
 
   const total = rows.reduce(
-    (t, r) => ({ start: t.start + r.start, rentIn: t.rentIn + r.rentIn, moved: t.moved + r.moved, out: t.out + r.out, end: t.end + r.end }),
+    (t, r) => ({
+      start: roundMoney(t.start + r.start),
+      rentIn: roundMoney(t.rentIn + r.rentIn),
+      moved: roundMoney(t.moved + r.moved),
+      out: roundMoney(t.out + r.out),
+      end: roundMoney(t.end + r.end),
+    }),
     { start: 0, rentIn: 0, moved: 0, out: 0, end: 0 },
   )
   return { rows, total }

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useStore, db, currentMonth, formatCurrency, EXPENSE_CATEGORIES } from '../lib/store.js'
+import { useStore, db, currentMonth, formatCurrency, EXPENSE_CATEGORIES, todayLocalISO } from '../lib/store.js'
 import Card from '../components/Card.jsx'
 import Chip from '../components/Chip.jsx'
 import { notify } from '../lib/notice.js'
@@ -12,7 +12,7 @@ export default function AddExpense() {
   const [description, setDescription] = useState('')
   const [category, setCategory] = useState('Medicine')
   const [amount, setAmount] = useState('')
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10))
+  const [date, setDate] = useState(todayLocalISO())
   const [saving, setSaving] = useState(false)
   const submitted = useRef(false)
 

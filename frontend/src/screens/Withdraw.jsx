@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useStore, db, currentMonth, formatCurrency, balancesByMethod, PAYMENT_METHODS } from '../lib/store.js'
+import { useStore, db, currentMonth, formatCurrency, balancesByMethod, PAYMENT_METHODS, todayLocalISO } from '../lib/store.js'
 import { notify } from '../lib/notice.js'
 import { WithdrawalRow } from '../components/EntryRows.jsx'
 import Card from '../components/Card.jsx'
@@ -14,7 +14,7 @@ export default function Withdraw() {
   const navigate = useNavigate()
   const [note, setNote] = useState('')
   const [amount, setAmount] = useState('')
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10))
+  const [date, setDate] = useState(todayLocalISO())
   const [method, setMethod] = useState('Cash')
   const [saving, setSaving] = useState(false)
   const submitted = useRef(false)
